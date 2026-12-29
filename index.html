@@ -6,7 +6,8 @@
 <title>P3 Pro</title>
 <style>
 body{margin:0;background:#000;color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:20px}
-.display{background:#020a2e;border-radius:28px;max-width:560px;margin:0 auto;padding:36px 20px 28px;box-shadow:0 0 60px #0033aa55 inset}
+.display{background:#020a2e;border-radius:28px;max-width:640px;margin:0 auto;padding:36px 20px 28px;box-shadow:0 0 60px #0033aa55 inset;display:flex;align-items:flex-start;gap:28px}
+.main{flex:1;min-width:0}
 .ring{width:min(58vw,330px);height:min(58vw,330px);margin:0 auto;border-radius:50%;display:flex;align-items:center;justify-content:center;background:repeating-conic-gradient(#00e5ff 0 2deg,transparent 2deg 4deg);-webkit-mask:radial-gradient(circle,transparent 62%,#000 63%);mask:radial-gradient(circle,transparent 62%,#000 63%)}
 .ring-wrap{position:relative;width:min(58vw,330px);height:min(58vw,330px);margin:0 auto}
 .dots{position:absolute;inset:9%;border-radius:50%;background:repeating-conic-gradient(from 0deg,#ff3b30 0 3deg,#ffb340 40deg,#3ddc84 110deg,#00d4ff 200deg,#ff3b30 320deg);-webkit-mask:radial-gradient(circle,transparent 78%,#000 79%,#000 88%,transparent 89%);mask:radial-gradient(circle,transparent 78%,#000 79%,#000 88%,transparent 89%)}
@@ -14,19 +15,23 @@ body{margin:0;background:#000;color:#fff;font-family:system-ui,sans-serif;text-a
 #h{font-size:min(13vw,76px);font-weight:800;font-style:italic;margin-top:26px;text-shadow:0 0 18px #7fd4ff}
 #v{font-size:min(21vw,132px);font-weight:800;font-style:italic;color:#ff8ad8;line-height:1.05;text-shadow:0 0 24px #ff4fc3;font-variant-numeric:tabular-nums}
 .line{height:4px;background:#fff;width:86%;margin:16px auto 10px;box-shadow:0 0 12px #7fd4ff}
-.bottom{display:flex;justify-content:space-between;align-items:center;width:86%;margin:0 auto}
+.bottom{display:flex;justify-content:space-between;align-items:center;width:92%;margin:6px auto 0;gap:16px}
 .bt{color:#00b7ff;font-size:min(9vw,48px)}
 #t{font-size:min(10vw,58px);font-weight:800;font-style:italic;text-shadow:0 0 18px #7fd4ff}
 #m{color:#9aa;font-size:22px;margin:18px 0 4px}
 #m.on{color:#3ddc84}
-button{font-size:22px;padding:16px 32px;border:0;border-radius:40px;background:#2a7fff;color:#fff;margin:6px}
-button:disabled{background:#444}
-#power{background:#3ddc84;color:#000;font-weight:700;font-size:26px;padding:20px 44px}
-#power:disabled{background:#444;color:#fff}
-#jump{background:#ffb340;color:#000;font-weight:700}
+.pad{width:84px;flex:none;display:flex;flex-direction:column;height:min(105vw,640px)}
+.arrow{color:#fff;font-size:14px;line-height:1}
+.side-arrows{display:flex;justify-content:space-between;width:258px;margin:-58px auto 0;position:relative;z-index:2;color:#fff;font-size:18px;pointer-events:none}
+.key{display:flex;align-items:center;justify-content:center;width:65px;flex:1;margin:6px auto;border:0;border-radius:18px;background:#1a1a1a;font-size:34px;cursor:pointer}
+.key:active{background:#333}
+.key:disabled{opacity:.35}
+#up{color:#bfe9ff;text-shadow:0 0 12px #00b7ff}
+#power{color:#ff5a4e;text-shadow:0 0 12px #ff3b30;font-size:40px}
+#down{color:#ffe45e;text-shadow:0 0 12px #ffd60a}
+#jump{display:block;margin:14px auto 0;padding:14px 34px;border:0;border-radius:40px;background:#ffb340;color:#000;font-weight:700;font-size:20px}
 #jump:disabled{background:#444;color:#fff}
-.big{font-size:44px;padding:18px 44px;background:#1b2a5e}
-.big:disabled{background:#333}
+#c{padding:10px 22px;border:0;border-radius:40px;background:#2a7fff;color:#fff;font-size:18px}
 #s,details{color:#9aa}
 details{margin-top:28px;text-align:left}
 pre{white-space:pre-wrap}
@@ -34,22 +39,20 @@ pre{white-space:pre-wrap}
 </head>
 <body>
 <div class="display">
-  <div class="ring-wrap"><div class="ring"></div><div class="dots"></div><div id="b">--%</div></div>
-  <div id="h">--HZ</div>
-  <div id="v">--V</div>
-  <div class="line"></div>
-  <div class="bottom"><span class="bt">ᛒ</span><span id="t">--MIN</span></div>
-  <div id="m">Motor --</div>
-  <div>
-    <button class="big" id="down" disabled>−</button>
-    <button class="big" id="up" disabled>+</button>
+  <div class="main">
+    <div class="ring-wrap"><div class="ring"></div><div class="dots"></div><div id="b">--%</div></div>
+    <div id="h">--HZ</div>
+    <div id="v">--V</div>
+    <div class="line"></div>
+    <div class="bottom"><button id="c">Conectar</button><span id="t">--MIN</span></div>
+    <div id="m">Motor --</div>
+    <p id="s">Ligue a máquina e desconecte o nRF Connect.</p>
   </div>
-  <div>
-    <button id="power" disabled>Ligar / Pausar</button>
-    <button id="jump" disabled>Jump ⚡</button>
+  <div class="pad">
+    <button class="key" id="up" disabled>△</button>
+    <button class="key" id="power" disabled>○</button>
+    <button class="key" id="down" disabled>▽</button>
   </div>
-  <button id="c">Conectar máquina</button>
-  <p id="s">Ligue a máquina e desconecte o nRF Connect.</p>
 </div>
 <details><summary>Códigos recebidos</summary><pre id="log"></pre></details>
 <script>
@@ -57,7 +60,7 @@ const $ = id => document.getElementById(id);
 const SERVICE = '00005d45-0000-1000-8000-00805f9b34fb';
 const NOTIFY  = '00005b45-0000-1000-8000-00805f9b34fb';
 const WRITE   = '00005c45-0000-1000-8000-00805f9b34fb';
-let writeCh = null, history = [], volts = 80, battery = 0x63, jumpOn = false;
+let writeCh = null, history = [], volts = 80, battery = 0x63;
 function pkt(type, payload) {
   const body = [0xC9, type, (payload.length >> 8) & 255, payload.length & 255, ...payload];
   body.push(body.reduce((a,x) => a + x, 0) & 255);
@@ -75,22 +78,6 @@ function showVolts() { $('v').textContent = (volts / 10).toFixed(1) + 'V'; }
 $('up').onclick = () => { volts = Math.min(120, volts + 1); showVolts(); send(cmd(0x12)).catch(e => $('s').textContent = 'Erro: ' + e.message); };
 $('down').onclick = () => { volts = Math.max(50, volts - 1); showVolts(); send(cmd(0x13)).catch(e => $('s').textContent = 'Erro: ' + e.message); };
 $('power').onclick = () => send(cmd(0x11)).catch(e => $('s').textContent = 'Erro: ' + e.message);
-$('jump').onclick = async () => {
-  jumpOn = !jumpOn;
-  $('jump').textContent = jumpOn ? 'Jump ligado ⚡' : 'Jump ⚡';
-  const v = jumpOn ? 0x01 : 0x00;
-  const tries = [
-    pkt(0x30, [v, battery]),
-    cmd(0x30),
-    pkt(0x30, [v]),
-    pkt(0x31, [v, battery]),
-    pkt(0x2F, [v, battery])
-  ];
-  for (const t of tries) {
-    try { await send(t); } catch (err) {}
-    await new Promise(r => setTimeout(r, 400));
-  }
-};
 function read(e) {
   const d = new Uint8Array(e.target.value.buffer);
   const hex = [...d].map(x => x.toString(16).padStart(2,'0')).join(' ').toUpperCase();
@@ -115,9 +102,6 @@ function read(e) {
     $('t').textContent = p[2] + 'MIN';
     battery = p[3];
     $('b').textContent = battery + '%';
-  } else if (d[1] === 0x30 && p.length === 2) {
-    jumpOn = !!p[0];
-    $('jump').textContent = jumpOn ? 'Jump ligado ⚡' : 'Jump ⚡';
   }
 }
 $('c').onclick = async () => {
@@ -133,7 +117,7 @@ $('c').onclick = async () => {
     device.addEventListener('gattserverdisconnected', () => {
       $('s').textContent = 'Desconectado. Toque em conectar de novo.';
       writeCh = null;
-      ['up','down','power','jump'].forEach(id => $(id).disabled = true);
+      ['up','down','power'].forEach(id => $(id).disabled = true);
     });
     const server = await device.gatt.connect();
     const service = await server.getPrimaryService(SERVICE);
@@ -141,7 +125,7 @@ $('c').onclick = async () => {
     ch.addEventListener('characteristicvaluechanged', read);
     await ch.startNotifications();
     writeCh = await service.getCharacteristic(WRITE);
-    ['up','down','power','jump'].forEach(id => $(id).disabled = false);
+    ['up','down','power'].forEach(id => $(id).disabled = false);
     $('s').textContent = 'Conectado.';
     for (const type of [0x14, 0x15, 0x16, 0x17, 0x19, 0x1A]) {
       try { await send(cmd(type)); } catch (err) {}
