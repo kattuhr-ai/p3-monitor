@@ -19,6 +19,7 @@ pre{white-space:pre-wrap}
 <body>
 <div id="v">--</div>
 <div class="row"><span id="b">Bateria --</span><span id="m">Motor --</span></div>
+<div class="row"><span id="h">-- Hz</span><span id="t">-- min</span></div>
 <button id="c">Conectar máquina</button>
 <p id="s">Ligue a máquina e desconecte o nRF Connect.</p>
 <details><summary>Códigos recebidos</summary><pre id="log"></pre></details>
@@ -27,8 +28,6 @@ const $ = id => document.getElementById(id);
 const SERVICE = '00005d45-0000-1000-8000-00805f9b34fb';
 const NOTIFY  = '00005b45-0000-1000-8000-00805f9b34fb';
 let history = [];
-
-// Só leitura: esta página nunca envia dados para a máquina.
 function read(e) {
   const d = new Uint8Array(e.target.value.buffer);
   const hex = [...d].map(x => x.toString(16).padStart(2,'0')).join(' ').toUpperCase();
@@ -37,19 +36,22 @@ function read(e) {
   if (d.length < 5 || d[0] !== 0xC9) return;
   const sum = d.slice(0,-1).reduce((a,x) => a + x, 0) & 255;
   if (sum !== d[d.length-1]) return;
+  $('s').textContent = 'Conectado.';
   const p = d.slice(4,-1);
   let battery;
   if (d[1] === 0x15 && p.length === 6) {
     $('v').textContent = (((p[2] << 8) | p[3]) / 10).toFixed(1).replace('.', ',') + ' V';
+    $('h').textContent = p[4] + ' Hz';
     battery = p[5];
   } else if (d[1] === 0x16 && p.length === 4) {
     $('m').textContent = p[0] ? 'Motor ligado' : 'Motor parado';
     $('m').className = p[0] ? 'on' : '';
+    if (!p[0]) $('h').textContent = '0 Hz';
+    $('t').textContent = p[2] + ' min';
     battery = p[3];
   }
   if (battery !== undefined) $('b').textContent = 'Bateria ' + battery + '%';
 }
-
 $('c').onclick = async () => {
   if (!navigator.bluetooth) {
     $('s').textContent = 'Este navegador não acessa Bluetooth. Abra a página no Bluefy.';
@@ -66,6 +68,8 @@ $('c').onclick = async () => {
       $('b').textContent = 'Bateria --';
       $('m').textContent = 'Motor --';
       $('m').className = '';
+      $('h').textContent = '-- Hz';
+      $('t').textContent = '-- min';
     });
     const server = await device.gatt.connect();
     const service = await server.getPrimaryService(SERVICE);
