@@ -81,7 +81,23 @@ function showVolts() {
 }
 $('up').onclick = () => { volts = Math.min(120, volts + 1); showVolts(); send(cmd(0x12)).then(() => setTimeout(ask, 350)).catch(e => $('s').textContent = 'Erro: ' + e.message); };
 $('down').onclick = () => { volts = Math.max(50, volts - 1); showVolts(); send(cmd(0x13)).then(() => setTimeout(ask, 350)).catch(e => $('s').textContent = 'Erro: ' + e.message); };
-$('power').onclick = () => send(cmd(0x11)).catch(e => $('s').textContent = 'Erro: ' + e.message);
+let pressTimer = null, longPressed = false;
+$('power').addEventListener('pointerdown', () => {
+  longPressed = false;
+  pressTimer = setTimeout(async () => {
+    longPressed = true;
+    $('s').textContent = 'Desligando...';
+    for (const type of [0x10, 0x03, 0x00, 0x01, 0x02]) {
+      try { await send(cmd(type)); } catch (err) {}
+      await new Promise(r => setTimeout(r, 500));
+    }
+  }, 1500);
+});
+$('power').addEventListener('pointerup', () => {
+  clearTimeout(pressTimer);
+  if (!longPressed) send(cmd(0x11)).catch(e => $('s').textContent = 'Erro: ' + e.message);
+});
+$('power').addEventListener('pointerleave', () => clearTimeout(pressTimer));
 async function ask() {
   if (!writeCh) return;
   for (const type of [0x15, 0x16]) {
