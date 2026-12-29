@@ -17,7 +17,7 @@ body{margin:0;background:#000;color:#fff;font-family:system-ui,sans-serif;text-a
 .bottom{display:flex;justify-content:space-between;align-items:center;width:86%;margin:0 auto}
 .bt{color:#00b7ff;font-size:min(9vw,48px)}
 #t{font-size:min(10vw,58px);font-weight:800;font-style:italic;text-shadow:0 0 18px #7fd4ff}
-#m{color:#9aa;font-size:22px;margin:14px 0}
+#m{color:#9aa;font-size:22px;margin:18px 0 4px}
 #m.on{color:#3ddc84}
 button{font-size:22px;padding:16px 32px;border:0;border-radius:40px;background:#2a7fff;color:#fff;margin:6px}
 button:disabled{background:#444}
@@ -25,7 +25,8 @@ button:disabled{background:#444}
 #power:disabled{background:#444;color:#fff}
 #jump{background:#ffb340;color:#000;font-weight:700}
 #jump:disabled{background:#444;color:#fff}
-.big{font-size:44px;padding:18px 44px;background:#333}
+.big{font-size:44px;padding:18px 44px;background:#1b2a5e}
+.big:disabled{background:#333}
 #s,details{color:#9aa}
 details{margin-top:28px;text-align:left}
 pre{white-space:pre-wrap}
@@ -38,18 +39,18 @@ pre{white-space:pre-wrap}
   <div id="v">--V</div>
   <div class="line"></div>
   <div class="bottom"><span class="bt">ᛒ</span><span id="t">--MIN</span></div>
+  <div id="m">Motor --</div>
+  <div>
+    <button class="big" id="down" disabled>−</button>
+    <button class="big" id="up" disabled>+</button>
+  </div>
+  <div>
+    <button id="power" disabled>Ligar / Pausar</button>
+    <button id="jump" disabled>Jump ⚡</button>
+  </div>
+  <button id="c">Conectar máquina</button>
+  <p id="s">Ligue a máquina e desconecte o nRF Connect.</p>
 </div>
-<div id="m">Motor --</div>
-<div>
-  <button class="big" id="down" disabled>−</button>
-  <button class="big" id="up" disabled>+</button>
-</div>
-<div>
-  <button id="power" disabled>Ligar / Pausar</button>
-  <button id="jump" disabled>Jump ⚡</button>
-</div>
-<button id="c">Conectar máquina</button>
-<p id="s">Ligue a máquina e desconecte o nRF Connect.</p>
 <details><summary>Códigos recebidos</summary><pre id="log"></pre></details>
 <script>
 const $ = id => document.getElementById(id);
@@ -74,10 +75,21 @@ function showVolts() { $('v').textContent = (volts / 10).toFixed(1) + 'V'; }
 $('up').onclick = () => { volts = Math.min(120, volts + 1); showVolts(); send(cmd(0x12)).catch(e => $('s').textContent = 'Erro: ' + e.message); };
 $('down').onclick = () => { volts = Math.max(50, volts - 1); showVolts(); send(cmd(0x13)).catch(e => $('s').textContent = 'Erro: ' + e.message); };
 $('power').onclick = () => send(cmd(0x11)).catch(e => $('s').textContent = 'Erro: ' + e.message);
-$('jump').onclick = () => {
+$('jump').onclick = async () => {
   jumpOn = !jumpOn;
   $('jump').textContent = jumpOn ? 'Jump ligado ⚡' : 'Jump ⚡';
-  send(pkt(0x30, [jumpOn ? 0x01 : 0x00, battery])).catch(e => $('s').textContent = 'Erro: ' + e.message);
+  const v = jumpOn ? 0x01 : 0x00;
+  const tries = [
+    pkt(0x30, [v, battery]),
+    cmd(0x30),
+    pkt(0x30, [v]),
+    pkt(0x31, [v, battery]),
+    pkt(0x2F, [v, battery])
+  ];
+  for (const t of tries) {
+    try { await send(t); } catch (err) {}
+    await new Promise(r => setTimeout(r, 400));
+  }
 };
 function read(e) {
   const d = new Uint8Array(e.target.value.buffer);
