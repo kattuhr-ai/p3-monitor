@@ -74,10 +74,21 @@ async function send(bytes) {
   }
 }
 function cmd(type) { return pkt(type, [(volts >> 8) & 255, volts & 255, battery]); }
-function showVolts() { $('v').textContent = (volts / 10).toFixed(1) + 'V'; }
-$('up').onclick = () => { volts = Math.min(120, volts + 1); showVolts(); send(cmd(0x12)).catch(e => $('s').textContent = 'Erro: ' + e.message); };
-$('down').onclick = () => { volts = Math.max(50, volts - 1); showVolts(); send(cmd(0x13)).catch(e => $('s').textContent = 'Erro: ' + e.message); };
+let motorOn = false;
+function showVolts() {
+  $('v').textContent = (volts / 10).toFixed(1) + 'V';
+  if (motorOn) $('h').textContent = Math.round(volts * 1.32) + 'HZ';
+}
+$('up').onclick = () => { volts = Math.min(120, volts + 1); showVolts(); send(cmd(0x12)).then(() => setTimeout(ask, 350)).catch(e => $('s').textContent = 'Erro: ' + e.message); };
+$('down').onclick = () => { volts = Math.max(50, volts - 1); showVolts(); send(cmd(0x13)).then(() => setTimeout(ask, 350)).catch(e => $('s').textContent = 'Erro: ' + e.message); };
 $('power').onclick = () => send(cmd(0x11)).catch(e => $('s').textContent = 'Erro: ' + e.message);
+async function ask() {
+  if (!writeCh) return;
+  for (const type of [0x15, 0x16]) {
+    try { await send(cmd(type)); } catch (err) {}
+    await new Promise(r => setTimeout(r, 250));
+  }
+}
 function read(e) {
   const d = new Uint8Array(e.target.value.buffer);
   const hex = [...d].map(x => x.toString(16).padStart(2,'0')).join(' ').toUpperCase();
@@ -96,6 +107,7 @@ function read(e) {
     battery = p[5];
     $('b').textContent = battery + '%';
   } else if (d[1] === 0x16 && p.length === 4) {
+    motorOn = !!p[0];
     $('m').textContent = p[0] ? 'Motor ligado' : 'Motor parado';
     $('m').className = p[0] ? 'on' : '';
     if (!p[0]) $('h').textContent = '0HZ';
@@ -127,6 +139,7 @@ $('c').onclick = async () => {
     writeCh = await service.getCharacteristic(WRITE);
     ['up','down','power'].forEach(id => $(id).disabled = false);
     $('s').textContent = 'Conectado.';
+    setInterval(ask, 4000);
     for (const type of [0x14, 0x15, 0x16, 0x17, 0x19, 0x1A]) {
       try { await send(cmd(type)); } catch (err) {}
       await new Promise(r => setTimeout(r, 300));
