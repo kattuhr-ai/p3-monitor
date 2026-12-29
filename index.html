@@ -77,7 +77,7 @@ function cmd(type) { return pkt(type, [(volts >> 8) & 255, volts & 255, battery]
 let motorOn = false;
 function showVolts() {
   $('v').textContent = (volts / 10).toFixed(1) + 'V';
-  $('h').textContent = Math.round(volts * 1.32) + 'HZ';
+  $('h').textContent = Math.round(volts * 1.54 - 18) + 'HZ';
 }
 $('up').onclick = () => { volts = Math.min(120, volts + 1); showVolts(); send(cmd(0x12)).then(() => setTimeout(ask, 350)).catch(e => $('s').textContent = 'Erro: ' + e.message); };
 $('down').onclick = () => { volts = Math.max(50, volts - 1); showVolts(); send(cmd(0x13)).then(() => setTimeout(ask, 350)).catch(e => $('s').textContent = 'Erro: ' + e.message); };
