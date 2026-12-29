@@ -74,7 +74,9 @@ function read(e) {
   if (sum !== d[d.length-1]) return;
   const p = d.slice(4,-1);
   if (d[1] === 0x15 && p.length === 6) {
-    volts = (p[2] << 8) | p[3];
+    const v = (p[2] << 8) | p[3];
+    if (v < 50 || v > 120) return;
+    volts = v;
     showVolts();
     $('h').textContent = p[4] + 'HZ';
     battery = p[5];
