@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Monitor P3 Pro</title>
+<title>P3 Pro</title>
 <style>
 :root{--bg:#000;--fg:#fff;--v:#c77dff;--dim:#9aa;--on:#3ddc84}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif;text-align:center;padding:24px}
 #v{font-size:min(30vw,220px);font-weight:700;font-style:italic;color:var(--v);line-height:1.1;font-variant-numeric:tabular-nums}
 .row{display:flex;justify-content:center;gap:48px;font-size:34px;margin:14px 0 28px}
 #m.on{color:var(--on)}
-button{font-size:20px;padding:14px 28px;border:0;border-radius:40px;background:#2a7fff;color:#fff;margin:6px}
+button{font-size:22px;padding:16px 32px;border:0;border-radius:40px;background:#2a7fff;color:#fff;margin:6px}
 button:disabled{background:#444}
-.grid{display:flex;flex-wrap:wrap;justify-content:center;max-width:900px;margin:16px auto}
-.grid button{background:#333}
-#power{background:#3ddc84;color:#000;font-weight:700}
+#power{background:#3ddc84;color:#000;font-weight:700;font-size:26px;padding:20px 44px}
+#power:disabled{background:#444;color:#fff}
+.big{font-size:44px;padding:18px 44px;background:#333}
 #s,details{color:var(--dim)}
 details{margin-top:28px;text-align:left}
 pre{white-space:pre-wrap}
@@ -24,58 +24,40 @@ pre{white-space:pre-wrap}
 <div id="v">--</div>
 <div class="row"><span id="b">Bateria --</span><span id="m">Motor --</span></div>
 <div class="row"><span id="h">-- Hz</span><span id="t">-- min</span></div>
+<div>
+  <button class="big" id="down" disabled>−</button>
+  <button class="big" id="up" disabled>+</button>
+</div>
+<div>
+  <button id="power" disabled>Ligar / Pausar</button>
+</div>
 <button id="c">Conectar máquina</button>
-<button id="power" disabled>Ligar / Pausar</button>
 <p id="s">Ligue a máquina e desconecte o nRF Connect.</p>
-<p style="color:#ffb347">Teste de voltagem — sem cartucho. Deixe em 8,0V e toque um por vez: o certo muda pra 8,5V.</p>
-<div class="grid" id="tests"></div>
-<details open><summary>Códigos recebidos</summary><pre id="log"></pre></details>
+<details><summary>Códigos recebidos</summary><pre id="log"></pre></details>
 <script>
 const $ = id => document.getElementById(id);
 const SERVICE = '00005d45-0000-1000-8000-00805f9b34fb';
 const NOTIFY  = '00005b45-0000-1000-8000-00805f9b34fb';
 const WRITE   = '00005c45-0000-1000-8000-00805f9b34fb';
-let writeCh = null, history = [], motorOn = false;
+let writeCh = null, history = [], volts = 80, battery = 0x63;
 function pkt(type, payload) {
   const body = [0xC9, type, (payload.length >> 8) & 255, payload.length & 255, ...payload];
   body.push(body.reduce((a,x) => a + x, 0) & 255);
   return body;
 }
 async function send(bytes) {
-  const hex = bytes.map(x => x.toString(16).padStart(2,'0')).join(' ').toUpperCase();
   try {
     await writeCh.writeValueWithResponse(new Uint8Array(bytes));
   } catch (err) {
     await writeCh.writeValueWithoutResponse(new Uint8Array(bytes));
   }
-  $('s').textContent = 'Enviado: ' + hex + ' — a máquina reagiu?';
 }
-const V = 0x55; // 8,5V
-const TESTS = [
-  ['1 · Tipo 04',  pkt(0x04, [0x00, V, 0x63])],
-  ['2 · Tipo 05',  pkt(0x05, [0x00, V, 0x63])],
-  ['3 · Tipo 06',  pkt(0x06, [0x00, V, 0x63])],
-  ['4 · Tipo 07',  pkt(0x07, [0x00, V, 0x63])],
-  ['5 · Tipo 08',  pkt(0x08, [0x00, V, 0x63])],
-  ['6 · Tipo 09',  pkt(0x09, [0x00, V, 0x63])],
-  ['7 · Tipo 11',  pkt(0x11, [0x00, V, 0x63])],
-  ['8 · Tipo 12',  pkt(0x12, [0x00, V, 0x63])],
-  ['9 · Tipo 13',  pkt(0x13, [0x00, V, 0x63])],
-  ['10 · Tipo 14', pkt(0x14, [0x00, V, 0x63])],
-  ['11 · Tipo 15 curto', pkt(0x15, [0x00, V, 0x63])],
-  ['12 · Tipo 03 sobe',  pkt(0x03, [0x01, V, 0x63])],
-];
-for (const [label, bytes] of TESTS) {
-  const btn = document.createElement('button');
-  btn.textContent = label;
-  btn.disabled = true;
-  btn.onclick = () => send(bytes).catch(e => $('s').textContent = 'Erro: ' + e.message);
-  $('tests').appendChild(btn);
+function cmd(type) {
+  return pkt(type, [(volts >> 8) & 255, volts & 255, battery]);
 }
-$('power').onclick = () => {
-  const bytes = motorOn ? pkt(0x03, [0x00, V, 0x63]) : pkt(0x10, [0x00, V, 0x63]);
-  send(bytes).catch(e => $('s').textContent = 'Erro: ' + e.message);
-};
+$('up').onclick = () => { volts = Math.min(120, volts + 1); send(cmd(0x12)).catch(e => $('s').textContent = 'Erro: ' + e.message); };
+$('down').onclick = () => { volts = Math.max(50, volts - 1); send(cmd(0x13)).catch(e => $('s').textContent = 'Erro: ' + e.message); };
+$('power').onclick = () => send(cmd(0x11)).catch(e => $('s').textContent = 'Erro: ' + e.message);
 function read(e) {
   const d = new Uint8Array(e.target.value.buffer);
   const hex = [...d].map(x => x.toString(16).padStart(2,'0')).join(' ').toUpperCase();
@@ -85,20 +67,20 @@ function read(e) {
   const sum = d.slice(0,-1).reduce((a,x) => a + x, 0) & 255;
   if (sum !== d[d.length-1]) return;
   const p = d.slice(4,-1);
-  let battery;
   if (d[1] === 0x15 && p.length === 6) {
-    $('v').textContent = (((p[2] << 8) | p[3]) / 10).toFixed(1).replace('.', ',') + ' V';
+    volts = (p[2] << 8) | p[3];
+    $('v').textContent = (volts / 10).toFixed(1).replace('.', ',') + ' V';
     $('h').textContent = p[4] + ' Hz';
     battery = p[5];
+    $('b').textContent = 'Bateria ' + battery + '%';
   } else if (d[1] === 0x16 && p.length === 4) {
-    motorOn = !!p[0];
     $('m').textContent = p[0] ? 'Motor ligado' : 'Motor parado';
     $('m').className = p[0] ? 'on' : '';
     if (!p[0]) $('h').textContent = '0 Hz';
     $('t').textContent = p[2] + ' min';
     battery = p[3];
+    $('b').textContent = 'Bateria ' + battery + '%';
   }
-  if (battery !== undefined) $('b').textContent = 'Bateria ' + battery + '%';
 }
 $('c').onclick = async () => {
   if (!navigator.bluetooth) {
@@ -113,8 +95,7 @@ $('c').onclick = async () => {
     device.addEventListener('gattserverdisconnected', () => {
       $('s').textContent = 'Desconectado. Toque em conectar de novo.';
       writeCh = null;
-      document.querySelectorAll('#tests button').forEach(b => b.disabled = true);
-      $('power').disabled = true;
+      ['up','down','power'].forEach(id => $(id).disabled = true);
     });
     const server = await device.gatt.connect();
     const service = await server.getPrimaryService(SERVICE);
@@ -122,9 +103,8 @@ $('c').onclick = async () => {
     ch.addEventListener('characteristicvaluechanged', read);
     await ch.startNotifications();
     writeCh = await service.getCharacteristic(WRITE);
-    document.querySelectorAll('#tests button').forEach(b => b.disabled = false);
-    $('power').disabled = false;
-    $('s').textContent = 'Conectado. Deixe em 8,0V e toque um teste por vez.';
+    ['up','down','power'].forEach(id => $(id).disabled = false);
+    $('s').textContent = 'Conectado.';
   } catch (err) {
     $('s').textContent = 'Não conectou: ' + err.message;
   }
